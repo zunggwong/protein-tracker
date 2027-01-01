@@ -298,4 +298,7 @@ window.DEFAULT_DATA = {
     { id: 'b-other',      name: 'Other / Custom', amount: 100 }
   ],
 
-  // Personal historical logs omitted for public web hosting.\r\n  // Use Settings & Data -> Import JSON Backup to load your local protein-data.json.\r\n  logs: {}\r\n};\r\n
+  // Personal historical logs omitted for public web hosting.
+  // Use Settings & Data -> Import JSON Backup to load your local protein-data.json.
+  logs: {}
+};
