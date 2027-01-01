@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Protein &amp; Calorie Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">P</div>
+        <div>
+          Protein &amp; Calorie Tracker
+          <small id="syncStatus">Offline · Saved in browser</small>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="date-nav">
+          <button class="icon-btn" id="prevDayBtn" title="Previous day" aria-label="Previous day">‹</button>
+          <input type="date" id="datePicker" aria-label="Select date" />
+          <button class="icon-btn" id="nextDayBtn" title="Next day" aria-label="Next day">›</button>
+        </div>
+        <button class="btn btn-sm" id="todayBtn">Today</button>
+        <button class="icon-btn" id="themeToggleBtn" title="Toggle dark mode" aria-label="Toggle theme">🌙</button>
+      </div>
+    </div>
+
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn active" data-tab="today" role="tab">Daily Log</button>
+      <button class="tab-btn" data-tab="foods" role="tab">My Foods</button>
+      <button class="tab-btn" data-tab="history" role="tab">History &amp; Charts</button>
+      <button class="tab-btn" data-tab="budget" role="tab">Cost &amp; Budget</button>
+      <button class="tab-btn" data-tab="settings" role="tab">Settings &amp; Data</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: DAILY LOG -->
+    <section class="tab-panel active" id="tab-today">
+      <div class="summary-grid" id="summaryCards"></div>
+
+      <div class="today-layout">
+        <!-- Quick Add -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>Quick Add Food</span>
+            <button class="btn btn-primary btn-sm" id="openNewFoodFromToday">+ Custom Food</button>
+          </h2>
+
+          <div class="toolbar">
+            <input type="search" id="foodSearch" class="input grow" placeholder="Search your foods (e.g. chicken, quark, egg)..." />
+            <select id="mealSelect" class="select" aria-label="Meal category">
+              <option value="Breakfast">Breakfast</option>
+              <option value="Lunch">Lunch</option>
+              <option value="Dinner">Dinner</option>
+              <option value="Snack" selected>Snack</option>
+            </select>
+          </div>
+
+          <div class="category-chips" id="categoryChips"></div>
+          <div class="food-list" id="quickAddList"></div>
+        </div>
+
+        <!-- Logged Today -->
+        <div class="card">
+          <h2 class="card-title">
+            <span id="loggedHeading">Logged Today</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" id="copyYesterdayBtn" title="Copy entries from previous logged day">Copy Last Day</button>
+              <button class="btn btn-sm btn-danger" id="clearDayBtn">Clear</button>
+            </div>
+          </h2>
+          <div class="log-list" id="dailyLogList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MY FOODS -->
+    <section class="tab-panel" id="tab-foods">
+      <div class="card">
+        <h2 class="card-title">
+          <span>Food Library &amp; Preferences</span>
+          <button class="btn btn-primary btn-sm" id="addFoodBtn">+ Add Food</button>
+        </h2>
+        <div class="notice">
+          Pre-loaded with all 18 foods from your Excel <code>Sheet1</code>. Click <strong>Edit</strong> to adjust protein, calories, default portion, or CHF price per 100g/ml/egg.
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Food</th>
+                <th>Category</th>
+                <th>Default Portion</th>
+                <th>Protein</th>
+                <th>Calories</th>
+                <th>C / F</th>
+                <th>Cost</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="foodsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY & CHARTS -->
+    <section class="tab-panel" id="tab-history">
+      <div class="summary-grid" id="historyStats"></div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h2 class="card-title">
+          <span>Protein Intake vs Target</span>
+          <select id="chartRangeSelect" class="select">
+            <option value="10">Last 10 logged days</option>
+            <option value="30">Last 30 logged days</option>
+            <option value="all">All logged days</option>
+          </select>
+        </h2>
+        <div class="chart-box" id="proteinChart"></div>
+        <div class="chart-legend">
+          <span><span class="dot" style="background:var(--success)"></span>Hit target</span>
+          <span><span class="dot" style="background:var(--protein)"></span>Below target</span>
+          <span><span class="dot" style="background:var(--calories)"></span>Target line</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title"><span>All Logged Days</span></h2>
+        <div class="notice">
+          Your historical dates from Excel (<code>2025-07-01</code> to <code>2026-02-07</code>) are pre-loaded with <strong>corrected totals</strong> — every food row is now summed (fixing the old Excel formula that skipped supplements &amp; dairy on earlier dates).
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Items</th>
+                <th>Protein</th>
+                <th>vs Target</th>
+                <th>Calories</th>
+                <th>Est. Cost</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: COST & BUDGET -->
+    <section class="tab-panel" id="tab-budget">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title"><span>Protein Powder Cost Calculator</span></h2>
+          <p class="muted" style="margin-top:-6px;">Recreated from your Excel <code>Sheet2</code> — compare how long a bag lasts and what it costs per day.</p>
+          <div class="form-grid" style="margin-top:12px;">
+            <div class="field">
+              <label for="calcBagGrams">Bag Size (g)</label>
+              <input type="number" id="calcBagGrams" class="input" min="100" step="50" />
+            </div>
+            <div class="field">
+              <label for="calcUnitCost">Bag Price (<span class="currency-label">CHF</span>)</label>
+              <input type="number" id="calcUnitCost" class="input" min="0" step="0.1" />
+            </div>
+            <div class="field">
+              <label for="calcDailyGrams">Daily Serving (g)</label>
+              <input type="number" id="calcDailyGrams" class="input" min="1" step="5" />
+            </div>
+          </div>
+
+          <div class="summary-grid" style="margin-top:14px; margin-bottom:0;" id="powderCalcResults"></div>
+
+          <div class="table-wrap" style="margin-top:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Daily Grams</th>
+                  <th>Days per Bag</th>
+                  <th>Cost / Day</th>
+                  <th>Cost / 30 Days</th>
+                </tr>
+              </thead>
+              <tbody id="powderCompareBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Monthly Budget</span>
+            <button class="btn btn-primary btn-sm" id="addBudgetBtn">+ Add Item</button>
+          </h2>
+          <p class="muted" style="margin-top:-6px;">Track your monthly supplement &amp; nutrition spend.</p>
+          <div id="budgetList" style="display:grid; gap:8px; margin-top:12px;"></div>
+          <div class="stat-tile" style="margin-top:14px; display:flex; justify-content:space-between; align-items:center;">
+            <span class="k" style="font-size:0.9rem;">Monthly Total</span>
+            <span class="v" id="budgetTotal">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS & DATA -->
+    <section class="tab-panel" id="tab-settings">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title"><span>Daily Targets</span></h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="setProtein">Protein Target (g)</label>
+              <input type="number" id="setProtein" class="input" min="20" max="500" step="1" />
+            </div>
+            <div class="field">
+              <label for="setCalories">Calorie Target (kcal)</label>
+              <input type="number" id="setCalories" class="input" min="800" max="8000" step="10" />
+            </div>
+            <div class="field">
+              <label for="setCarbs">Carbs Target (g)</label>
+              <input type="number" id="setCarbs" class="input" min="0" max="1000" step="5" />
+            </div>
+            <div class="field">
+              <label for="setFat">Fat Target (g)</label>
+              <input type="number" id="setFat" class="input" min="0" max="400" step="5" />
+            </div>
+            <div class="field">
+              <label for="setCurrency">Currency</label>
+              <select id="setCurrency" class="select">
+                <option value="CHF">CHF</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <button class="btn btn-primary" id="saveSettingsBtn">Save Targets</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title"><span>Backup &amp; Export</span></h2>
+          <p class="muted" style="margin-top:-6px;">All your data is stored locally in this browser. Export a JSON backup anytime or download a CSV for Excel.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn" id="exportJsonBtn">Export JSON Backup</button>
+            <label class="btn" style="cursor:pointer;">
+              Import JSON Backup
+              <input type="file" id="importJsonInput" accept="application/json" hidden />
+            </label>
+            <button class="btn" id="exportCsvBtn">Export Logs to CSV</button>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+          <button class="btn btn-danger" id="resetDataBtn">Reset to Excel Defaults</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Food Create / Edit Modal -->
+  <div class="modal-backdrop" id="foodModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="foodModalTitle">Add Food</h3>
+        <button class="icon-btn" id="closeFoodModal" aria-label="Close">✕</button>
+      </div>
+      <form id="foodForm">
+        <input type="hidden" id="fId" />
+        <div class="form-grid">
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="fName">Food Name</label>
+            <input type="text" id="fName" class="input" required placeholder="e.g. Greek Yogurt" />
+          </div>
+          <div class="field">
+            <label for="fCategory">Category</label>
+            <select id="fCategory" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="fUnit">Unit</label>
+            <select id="fUnit" class="select">
+              <option value="g">g (per 100g)</option>
+              <option value="ml">ml (per 100ml)</option>
+              <option value="egg">egg (per 1 egg)</option>
+              <option value="serving">serving (per 1)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fDefaultPortion">Default Portion</label>
+            <input type="number" id="fDefaultPortion" class="input" min="0.1" step="any" required />
+          </div>
+          <div class="field">
+            <label for="fProtein">Protein (g) per base</label>
+            <input type="number" id="fProtein" class="input" min="0" step="any" required />
+          </div>
+          <div class="field">
+            <label for="fCalories">Calories (kcal) per base</label>
+            <input type="number" id="fCalories" class="input" min="0" step="any" required />
+          </div>
+          <div class="field">
+            <label for="fCarbs">Carbs (g) per base</label>
+            <input type="number" id="fCarbs" class="input" min="0" step="any" />
+          </div>
+          <div class="field">
+            <label for="fFat">Fat (g) per base</label>
+            <input type="number" id="fFat" class="input" min="0" step="any" />
+          </div>
+          <div class="field">
+            <label for="fCost">Cost (<span class="currency-label">CHF</span>) per base</label>
+            <input type="number" id="fCost" class="input" min="0" step="0.01" />
+          </div>
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="fNote">Note (optional)</label>
+            <input type="text" id="fNote" class="input" placeholder="e.g. Brand, store, or dry-vs-cooked ratio" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelFoodModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Food</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
